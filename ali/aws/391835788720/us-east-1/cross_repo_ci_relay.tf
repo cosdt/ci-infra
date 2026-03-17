@@ -6,12 +6,17 @@
 #        make prepare
 #        cp webhook/deployment.zip <ci-infra>/ali/assets/cross_repo_ci_webhook/deployment.zip
 #        cp result/deployment.zip  <ci-infra>/ali/assets/cross_repo_ci_result/deployment.zip
-#   2. Create secrets in AWS Secrets Manager (us-east-1):
-#        cross-repo-ci-relay/github-app-private-key  → PEM text of the GitHub App private key
-#        cross-repo-ci-relay/app-secrets             → JSON:
-#          { "webhook_secret": "...", "clickhouse_password": "...", "redis_url": "redis://:pass@host:6379/0" }
+#
+#   2. Create one JSON secret in AWS Secrets Manager and pass its ARN via
+#      SECRET_STORE_ARN. The secret must contain these keys:
+#        GITHUB_WEBHOOK_SECRET
+#        GITHUB_APP_PRIVATE_KEY
+#        CLICKHOUSE_PASSWORD
+#        REDIS_URL
 
 locals {
+  secret_store_arn = "arn:aws:secretsmanager:ap-southeast-1:769187320733:secret:ci_secret-orSIF4"
+
   webhook_zip = abspath("../../../assets/cross_repo_ci_webhook/deployment.zip")
   result_zip  = abspath("../../../assets/cross_repo_ci_result/deployment.zip")
 }
@@ -45,9 +50,7 @@ resource "aws_iam_role_policy" "cross_repo_ci_relay_secrets" {
     Statement = [{
       Effect = "Allow"
       Action = ["secretsmanager:GetSecretValue"]
-      Resource = [
-        "arn:aws:secretsmanager:${local.aws_region}:${local.aws_account_id}:secret:cross-repo-ci-relay/*"
-      ]
+      Resource = [local.secret_store_arn]
     }]
   })
 }
@@ -69,10 +72,11 @@ resource "aws_lambda_function" "cross_repo_ci_webhook" {
   environment {
     variables = {
       GITHUB_APP_ID         = "2847493"
+      SECRET_STORE_ARN      = local.secret_store_arn
       UPSTREAM_REPO         = "cosdt/UpStream"
-      WHITELIST_PATH        = "https://github.com/cosdt/UpStream/blob/main/whitelist.yaml" = "arn:aws:secretsmanager:${local.aws_region}:${local.aws_account_id}:secret:cross-repo-ci-relay/github-app-private-key"
-      GITHUB_WEBHOOK_SECRET_SECRET_ARN  = "arn:aws:secretsmanager:${local.aws_region}:${local.aws_account_id}:secret:cross-repo-ci-relay/app-secrets"
-      REDIS_URL_SECRET_ARN              = "arn:aws:secretsmanager:${local.aws_region}:${local.aws_account_id}:secret:cross-repo-ci-relay/app-secrets"
+      WHITELIST_PATH        = "https://github.com/cosdt/UpStream/blob/main/whitelist.yaml"
+      WHITELIST_TTL_SECONDS = "3600"
+      LOG_LEVEL             = "INFO"
     }
   }
 }
@@ -106,15 +110,14 @@ resource "aws_lambda_function" "cross_repo_ci_result" {
 
   environment {
     variables = {
+      GITHUB_APP_ID         = "2847493"
+      SECRET_STORE_ARN      = local.secret_store_arn
+      UPSTREAM_REPO         = "cosdt/UpStream"
       WHITELIST_PATH        = "https://github.com/cosdt/UpStream/blob/main/whitelist.yaml"
       CLICKHOUSE_USER       = "admin"
       CLICKHOUSE_DATABASE   = "default"
-      REDIS_URL             = ""
       WHITELIST_TTL_SECONDS = "3600"
       LOG_LEVEL             = "INFO"
-
-      CLICKHOUSE_PASSWORD_SECRET_ARN = "arn:aws:secretsmanager:${local.aws_region}:${local.aws_account_id}:secret:cross-repo-ci-relay/app-secrets"
-      REDIS_URL_SECRET_ARN           = "arn:aws:secretsmanager:${local.aws_region}:${local.aws_account_id}:secret:cross-repo-ci-relay/app-secrets"
     }
   }
 }
