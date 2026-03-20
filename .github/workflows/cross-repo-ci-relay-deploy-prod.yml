@@ -61,4 +61,4 @@ jobs:
       env:
         AWS_DEFAULT_REGION: us-east-1
         TERRAFORM_EXTRAS: -lock-timeout=15m
-        TF_VAR_clickhouse_url: ${{ secrets.CROSS_REPO_CI_RELAY_CLICKHOUSE_URL }}
+        TF_VAR_clickhouse_url: ${{ secrets.CLICKHOUSE_HUD_USER_URL }}

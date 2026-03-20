@@ -3,9 +3,6 @@
 This directory contains the Terraform for the dedicated cross repo CI relay
 deployment in AWS account `769187320733` and region `us-east-1`.
 
-The structure mirrors the `ali` layout so the relay can be managed as an
-independent project instead of being mixed into `ali`.
-
 ## Layout
 
 - `aws/769187320733/us-east-1`: deployable Terraform environment
@@ -49,7 +46,7 @@ cp result/deployment.zip /Users/a1-6/Desktop/ci-infra/cross-repo-ci-relay/assets
 
 ```bash
 cd aws/769187320733/us-east-1
-make init
+make backend-state TF_VAR_clickhouse_url=http://clickhouse.example:8123
 make plan TF_VAR_clickhouse_url=http://clickhouse.example:8123
 make apply TF_VAR_clickhouse_url=http://clickhouse.example:8123
 ```
@@ -57,41 +54,3 @@ make apply TF_VAR_clickhouse_url=http://clickhouse.example:8123
 Required runtime values are exposed as Terraform variables in the environment
 directory. The Secrets Manager ARN is derived from the current account and
 region using the configured secret name.
-
-## Optional remote backend
-
-If you want S3 state and DynamoDB locking, everything needed now lives inside
-this project directory.
-
-Bootstrap the backend resources:
-
-```bash
-cd aws/769187320733/us-east-1
-make backend-state AWS_EXPORT_PROFILE=jiahaochen
-```
-
-If you already have local state and want to move it into S3:
-
-```bash
-cd aws/769187320733/us-east-1
-make migrate-state AWS_EXPORT_PROFILE=jiahaochen
-```
-
-After `backend.tf` has been generated, `make init`, `make plan`, and `make apply`
-will use the remote backend automatically. To go back to local state, run:
-
-```bash
-cd aws/769187320733/us-east-1
-make clean
-```
-
-If DynamoDB locking gets stuck, you can clear a stale lock explicitly:
-
-```bash
-cd aws/769187320733/us-east-1
-make force-unlock AWS_EXPORT_PROFILE=jiahaochen LOCK_ID=<lock-id>
-```
-
-The remote backend naming is region-specific, so moving from Singapore to
-Virginia uses a separate S3 bucket, DynamoDB lock table, and state key instead
-of reusing the old `ap-southeast-1` state.
