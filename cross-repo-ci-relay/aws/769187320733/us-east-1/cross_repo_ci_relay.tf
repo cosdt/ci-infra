@@ -1,5 +1,28 @@
+data "aws_elasticache_replication_group" "shared_redis" {
+  count = var.shared_redis_replication_group_id != "" ? 1 : 0
+
+  replication_group_id = var.shared_redis_replication_group_id
+}
+
+data "aws_lambda_function" "shared_network" {
+  count = var.shared_network_lambda_name != "" ? 1 : 0
+
+  function_name = var.shared_network_lambda_name
+}
+
 locals {
   secret_store_arn = "arn:aws:secretsmanager:${local.aws_region}:${local.aws_account_id}:secret:${var.secret_store_name}"
+  resolved_redis_endpoint = var.redis_endpoint != "" ? var.redis_endpoint : (
+    var.shared_redis_replication_group_id != "" ? data.aws_elasticache_replication_group.shared_redis[0].primary_endpoint_address : ""
+  )
+  resolved_redis_login = var.redis_login
+  resolved_lambda_subnet_ids = length(var.lambda_subnet_ids) > 0 ? var.lambda_subnet_ids : (
+    var.shared_network_lambda_name != "" ? data.aws_lambda_function.shared_network[0].vpc_config[0].subnet_ids : []
+  )
+  resolved_lambda_security_group_ids = length(var.lambda_security_group_ids) > 0 ? var.lambda_security_group_ids : (
+    var.shared_network_lambda_name != "" ? data.aws_lambda_function.shared_network[0].vpc_config[0].security_group_ids : []
+  )
+  use_lambda_vpc = length(local.resolved_lambda_subnet_ids) > 0 && length(local.resolved_lambda_security_group_ids) > 0
 
   webhook_zip = abspath("../../../assets/cross_repo_ci_webhook/deployment.zip")
   result_zip  = abspath("../../../assets/cross_repo_ci_result/deployment.zip")
@@ -21,6 +44,12 @@ resource "aws_iam_role" "cross_repo_ci_relay" {
 resource "aws_iam_role_policy_attachment" "cross_repo_ci_relay_basic_exec" {
   role       = aws_iam_role.cross_repo_ci_relay.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+resource "aws_iam_role_policy_attachment" "cross_repo_ci_relay_vpc_exec" {
+  count      = local.use_lambda_vpc ? 1 : 0
+  role       = aws_iam_role.cross_repo_ci_relay.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }
 
 resource "aws_iam_role_policy" "cross_repo_ci_relay_secrets" {
@@ -52,12 +81,22 @@ resource "aws_lambda_function" "cross_repo_ci_webhook" {
   environment {
     variables = {
       GITHUB_APP_ID                    = var.github_app_id
+      REDIS_ENDPOINT                   = local.resolved_redis_endpoint
+      REDIS_LOGIN                      = local.resolved_redis_login
       SECRET_STORE_ARN                 = local.secret_store_arn
       UPSTREAM_REPO                    = var.upstream_repo
       WHITELIST_URL                    = var.whitelist_url
       WHITELIST_TTL_SECONDS            = tostring(var.whitelist_ttl_seconds)
       IN_PROGRESS_WORKFLOW_TTL_SECONDS = tostring(var.in_progress_workflow_ttl_seconds)
       LOG_LEVEL                        = var.log_level
+    }
+  }
+
+  dynamic "vpc_config" {
+    for_each = local.use_lambda_vpc ? [1] : []
+    content {
+      security_group_ids = local.resolved_lambda_security_group_ids
+      subnet_ids         = local.resolved_lambda_subnet_ids
     }
   }
 }
@@ -90,6 +129,8 @@ resource "aws_lambda_function" "cross_repo_ci_result" {
   environment {
     variables = {
       GITHUB_APP_ID                    = var.github_app_id
+      REDIS_ENDPOINT                   = local.resolved_redis_endpoint
+      REDIS_LOGIN                      = local.resolved_redis_login
       SECRET_STORE_ARN                 = local.secret_store_arn
       UPSTREAM_REPO                    = var.upstream_repo
       WHITELIST_URL                    = var.whitelist_url
@@ -99,6 +140,14 @@ resource "aws_lambda_function" "cross_repo_ci_result" {
       WHITELIST_TTL_SECONDS            = tostring(var.whitelist_ttl_seconds)
       IN_PROGRESS_WORKFLOW_TTL_SECONDS = tostring(var.in_progress_workflow_ttl_seconds)
       LOG_LEVEL                        = var.log_level
+    }
+  }
+
+  dynamic "vpc_config" {
+    for_each = local.use_lambda_vpc ? [1] : []
+    content {
+      security_group_ids = local.resolved_lambda_security_group_ids
+      subnet_ids         = local.resolved_lambda_subnet_ids
     }
   }
 }
