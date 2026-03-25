@@ -1,0 +1,13 @@
+cross_repo_ci_webhook:
+  source: pytorch/test-infra
+  tag: latest
+  asset: cross_repo_ci_webhook.zip
+  asset-folder: assets/cross_repo_ci_webhook
+  target-name: deployment.zip
+
+cross_repo_ci_result:
+  source: pytorch/test-infra
+  tag: latest
+  asset: cross_repo_ci_result.zip
+  asset-folder: assets/cross_repo_ci_result
+  target-name: deployment.zip

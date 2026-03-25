@@ -1,6 +1,15 @@
 SHELL=/bin/bash -o pipefail
 
-.PHONY: clean init backend-state plan apply apply-auto-approve tflint link-test-infra unlink-test-infra
+.PHONY: clean init backend-state plan apply apply-auto-approve tflint link-test-infra unlink-test-infra download-release-assets
+
+venv/bin/pip: requirements.txt
+	virtualenv venv
+	venv/bin/pip install -r requirements.txt
+
+.release-assets/VERSIONS: venv/bin/pip scripts/terrafile_lambdas.py Terrafile
+	venv/bin/python scripts/terrafile_lambdas.py -t Terrafile -m .release-assets
+
+download-release-assets: .release-assets/VERSIONS
 
 clean:
 	cd aws ; for account in ./*/ ; do \
@@ -12,6 +21,8 @@ clean:
 		done ; \
 		popd ; \
 	done
+	$(RM) -rf .release-assets
+	$(RM) -rf venv
 
 init:
 	cd aws ; for account in ./*/ ; do \
@@ -35,7 +46,7 @@ backend-state:
 		popd ; \
 	done
 
-plan:
+plan: .release-assets/VERSIONS
 	cd aws ; for account in ./*/ ; do \
 		pushd $$account ; \
 		for region in ./*/ ; do \
@@ -46,7 +57,7 @@ plan:
 		popd ; \
 	done
 
-apply:
+apply: .release-assets/VERSIONS
 	cd aws ; for account in ./*/ ; do \
 		pushd $$account ; \
 		for region in ./*/ ; do \
@@ -57,7 +68,7 @@ apply:
 		popd ; \
 	done
 
-apply-auto-approve:
+apply-auto-approve: .release-assets/VERSIONS
 	cd aws ; for account in ./*/ ; do \
 		pushd $$account ; \
 		for region in ./*/ ; do \
@@ -68,7 +79,7 @@ apply-auto-approve:
 		popd ; \
 	done
 
-tflint:
+tflint: .release-assets/VERSIONS
 	cd aws ; for account in ./*/ ; do \
 		pushd $$account ; \
 		for region in ./*/ ; do \

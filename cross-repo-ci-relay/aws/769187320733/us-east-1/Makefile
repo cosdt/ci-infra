@@ -25,63 +25,25 @@ all:
 dyn_locals.tf:
 	echo -e "locals {\n  # tflint-ignore: terraform_unused_declarations\n  aws_region = \"$(REGION)\"\n  # tflint-ignore: terraform_unused_declarations\n  aws_account_id = \"$(ACCOUNT)\"\n}\n" >dyn_locals.tf
 
-backend.tf: backend-state.tf
+backend.tf: dyn_locals.tf
 	sed "s/#AWS_REGION/$(REGION)/g" <$(PROHOME)/modules/backend-file/backend.tf >backend.tf
 	$(RM) terraform.tfstate
 
-backend-state.tf: dyn_locals.tf
-	sed "s/#AWS_REGION/$(REGION)/g" <$(PROHOME)/modules/backend-file/backend-state.tf >backend-state.tf
-	$(AWS_EXPORT_CREDENTIALS) && tofu get -update
-	$(AWS_EXPORT_CREDENTIALS) && tofu init -backend=false
-	$(AWS_EXPORT_CREDENTIALS) && tofu plan -input=false -out=backend.plan -detailed-exitcode -target=module.backend-state -lock-timeout=$(LOCK_TIMEOUT) ; \
-		ext_code=$$? ; \
-		if [ $$ext_code -eq 2 ] ; then \
-			echo "Backend state does not exist, creating" ; \
-			tofu apply ${TERRAFORM_EXTRAS} backend.plan ; \
-		elif [ $$ext_code -eq 0 ] ; then \
-			echo "Backend state already exists" ; \
-		else \
-			echo "Unexpected exit code $$ext_code" ; \
-			exit 1 ; \
-		fi
-
 .PHONY: init
-init: dyn_locals.tf
-	@if [ -f backend.tf ]; then \
-		$(AWS_EXPORT_CREDENTIALS) && tofu init; \
-	else \
-		$(AWS_EXPORT_CREDENTIALS) && tofu init -backend=false; \
-	fi
+init: backend.tf
+	$(AWS_EXPORT_CREDENTIALS) && tofu init
 
 .PHONY: clean
 clean:
 	$(RM) -rf .terraform
 	$(RM) .terraform.lock.hcl
-	$(RM) backend-state.tf
-	$(RM) backend.plan
 	$(RM) backend.tf
 	$(RM) dyn_locals.tf
 	$(RM) terraform.tfstate
 	$(RM) terraform.tfstate.backup
 
 .PHONY: backend-state
-backend-state:
-	$(RM) backend.tf
-	$(RM) backend-state.tf
-	$(RM) backend.plan
-	$(MAKE) backend.tf
-	$(RM) backend-state.tf
-	$(RM) backend.plan
-
-.PHONY: migrate-state
-migrate-state: backend-state
-	$(AWS_EXPORT_CREDENTIALS) && tofu init -migrate-state -force-copy
-
-.PHONY: detach-backend-state
-detach-backend-state: init
-	-$(AWS_EXPORT_CREDENTIALS) && tofu state rm module.backend-state.aws_s3_bucket_public_access_block.access_terraform_state[0]
-	-$(AWS_EXPORT_CREDENTIALS) && tofu state rm module.backend-state.aws_s3_bucket_versioning.terraform_state[0]
-	-$(AWS_EXPORT_CREDENTIALS) && tofu state rm module.backend-state.aws_s3_bucket.terraform_state[0]
+backend-state: backend.tf
 
 .PHONY: plan
 plan: init

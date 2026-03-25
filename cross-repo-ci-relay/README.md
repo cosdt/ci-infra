@@ -7,7 +7,7 @@ deployment in AWS account `769187320733` and region `us-east-1`.
 
 - `aws/769187320733/us-east-1`: deployable Terraform environment
 - `modules/backend-file`: backend templates rendered into the environment directory
-- `modules/backend-state`: project-local backend bootstrap module for S3 and DynamoDB
+- `modules/backend-state`: retained for parity with `ali` and optional backend bootstrap operations
 - `modules/utils`: shared provider snippet for consistency with `ali`
 - `assets/`: Lambda deployment zips copied from the application repo
 
@@ -42,18 +42,38 @@ cp webhook/deployment.zip /Users/a1-6/Desktop/ci-infra/cross-repo-ci-relay/asset
 cp result/deployment.zip /Users/a1-6/Desktop/ci-infra/cross-repo-ci-relay/assets/cross_repo_ci_result/deployment.zip
 ```
 
+## GitHub release assets
+
+This project can also download the Lambda zip files directly from a GitHub
+release instead of building them locally. The download config follows the same
+`Terrafile` + `terrafile_lambdas.py` pattern used by `ali`.
+
+```bash
+cd /Users/a1-6/Desktop/ci-infra/cross-repo-ci-relay
+make download-release-assets
+```
+
+The Terrafile pins the GitHub repository and asset names. The downloaded files are written to:
+
+- `assets/cross_repo_ci_webhook/deployment.zip`
+- `assets/cross_repo_ci_result/deployment.zip`
+
+The Terrafile currently follows the latest GitHub release for these assets.
+
 ## Terraform workflow
 
 ```bash
 cd aws/769187320733/us-east-1
-make backend-state TF_VAR_clickhouse_url=http://clickhouse.example:8123
 make plan TF_VAR_clickhouse_url=http://clickhouse.example:8123
 make apply TF_VAR_clickhouse_url=http://clickhouse.example:8123
 ```
 
 Required runtime values are exposed as Terraform variables in the environment
-directory. The Secrets Manager ARN is derived from the current account and
-region using the configured secret name.
+directory. The backend bucket and lock table are assumed to already exist for
+normal CI and day-to-day deploys, matching the steady-state `ali` workflow.
+The `modules/backend-state` files are still kept in the repo for structural
+consistency and optional manual backend bootstrap work. The Secrets Manager ARN
+is derived from the current account and region using the configured secret name.
 
 ## Redis configuration
 

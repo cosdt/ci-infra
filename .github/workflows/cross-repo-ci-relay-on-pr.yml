@@ -22,13 +22,6 @@ jobs:
     - name: Checkout branch
       uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-    - name: Checkout test-infra
-      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      with:
-        repository: pytorch/test-infra
-        token: ${{ secrets.LIST_PYTORCH_RUNNERS_GITHUB_TOKEN }}
-        path: test-infra
-
     - name: Install Terraform
       uses: opentofu/setup-opentofu@592200bd4b9bbf4772ace78f887668b1aee8f716 # v1.0.5
       with:
@@ -40,26 +33,14 @@ jobs:
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
 
+    - name: Install virtualenv
+      run: pip install virtualenv
+
     - name: configure aws credentials
       uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
       with:
         role-to-assume: arn:aws:iam::${{ secrets.CROSS_REPO_CI_RELAY_AWS_ACCOUNT_ID }}:role/${{ secrets.CROSS_REPO_CI_RELAY_AWS_DEPLOY_ROLE }}
         aws-region: us-east-1
-
-    - name: Build relay lambda packages
-      shell: bash
-      working-directory: test-infra/aws/lambda/cross_repo_ci_relay
-      run: make prepare
-
-    - name: Link relay lambda packages
-      shell: bash
-      working-directory: cross-repo-ci-relay
-      run: TEST_INFRA_DIR=${{ github.workspace }}/test-infra make link-test-infra
-
-    - name: Render relay backend config
-      shell: bash
-      working-directory: cross-repo-ci-relay
-      run: make backend-state
 
     - name: Run TFLint
       shell: bash
@@ -71,6 +52,5 @@ jobs:
       working-directory: cross-repo-ci-relay
       run: make plan
       env:
-        AWS_DEFAULT_REGION: us-east-1
         TERRAFORM_EXTRAS: -lock-timeout=15m
         TF_VAR_clickhouse_url: ${{ secrets.CLICKHOUSE_HUD_USER_URL }}
