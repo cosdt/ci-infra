@@ -26,12 +26,9 @@ resource "aws_lambda_function" "cross_repo_ci_webhook" {
     }
   }
 
-  dynamic "vpc_config" {
-    for_each = local.use_lambda_vpc ? [1] : []
-    content {
-      security_group_ids = local.lambda_security_group_ids
-      subnet_ids         = local.lambda_subnet_ids
-    }
+  vpc_config {
+    security_group_ids = local.lambda_security_group_ids
+    subnet_ids         = local.lambda_subnet_ids
   }
 }
 

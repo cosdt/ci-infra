@@ -46,7 +46,7 @@ apply: tf-modules/VERSIONS
 		popd ; \
 	done
 
-.PYHONY: clean
+.PHONY: clean
 clean:
 	cd aws ; for account in ./*/ ; do \
 		pushd $$account ; \

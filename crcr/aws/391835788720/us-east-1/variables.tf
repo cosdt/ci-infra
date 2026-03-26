@@ -52,5 +52,4 @@ variable "redis_login" {
 variable "vpc_lambda_name" {
   description = "Existing Lambda name whose VPC config (subnets + security groups) will be reused"
   type        = string
-  default     = ""
 }

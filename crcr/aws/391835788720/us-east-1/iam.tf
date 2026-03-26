@@ -17,7 +17,6 @@ resource "aws_iam_role_policy_attachment" "cross_repo_ci_relay_basic_exec" {
 }
 
 resource "aws_iam_role_policy_attachment" "cross_repo_ci_relay_vpc_exec" {
-  count      = local.use_lambda_vpc ? 1 : 0
   role       = aws_iam_role.cross_repo_ci_relay.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }

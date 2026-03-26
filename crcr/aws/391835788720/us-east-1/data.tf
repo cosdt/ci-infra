@@ -7,8 +7,6 @@ data "aws_elasticache_replication_group" "redis" {
 
 # Borrow subnet and security group config from an existing Lambda in the same VPC as Redis.
 data "aws_lambda_function" "vpc_source" {
-  count = var.vpc_lambda_name != "" ? 1 : 0
-
   function_name = var.vpc_lambda_name
 }
 
@@ -21,8 +19,6 @@ locals {
   )
   resolved_redis_login = var.redis_login
 
-  # VPC config is derived from vpc_source; empty lists mean Lambda runs outside VPC.
-  lambda_subnet_ids         = var.vpc_lambda_name != "" ? data.aws_lambda_function.vpc_source[0].vpc_config[0].subnet_ids : []
-  lambda_security_group_ids = var.vpc_lambda_name != "" ? data.aws_lambda_function.vpc_source[0].vpc_config[0].security_group_ids : []
-  use_lambda_vpc            = var.vpc_lambda_name != ""
+  lambda_subnet_ids         = data.aws_lambda_function.vpc_source.vpc_config[0].subnet_ids
+  lambda_security_group_ids = data.aws_lambda_function.vpc_source.vpc_config[0].security_group_ids
 }
