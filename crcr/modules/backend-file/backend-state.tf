@@ -3,5 +3,5 @@ module "backend-state" {
 
   aws_region  = "#AWS_REGION"
   environment = "prod"
-  project     = "pyt-crcr-#AWS_REGION"
+  project     = "pyt-cross-repo-ci-relay"
 }
