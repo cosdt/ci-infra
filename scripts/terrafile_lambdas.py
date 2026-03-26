@@ -6,6 +6,7 @@ $ pip install requests pyyaml
 
 import argparse
 import hashlib
+import os
 import subprocess
 import time
 import urllib.request
@@ -30,6 +31,7 @@ def main():
         tf_modules = yaml.load(f, Loader=yaml.SafeLoader)
 
     subprocess.run(['rm', '-rf', args.modules, ])
+    os.makedirs(args.modules, exist_ok=True)
 
     for idx, (mod_folder, mod_spec, ) in enumerate(tf_modules.items()):
         print(f'Processing {mod_folder} with spec ({idx + 1} of {len(tf_modules)}):')
