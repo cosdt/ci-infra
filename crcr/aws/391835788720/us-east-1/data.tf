@@ -13,10 +13,7 @@ data "aws_lambda_function" "vpc_source" {
 locals {
   secret_store_arn = "arn:aws:secretsmanager:${local.aws_region}:${local.aws_account_id}:secret:${var.secret_name}"
 
-  # redis_endpoint takes precedence; fall back to auto-discovered address.
-  resolved_redis_endpoint = var.redis_endpoint != "" ? var.redis_endpoint : (
-    var.redis_replication_group_id != "" ? data.aws_elasticache_replication_group.redis[0].primary_endpoint_address : ""
-  )
+  resolved_redis_endpoint = var.redis_replication_group_id != "" ? data.aws_elasticache_replication_group.redis[0].primary_endpoint_address : ""
   resolved_redis_login = var.redis_login
 
   lambda_subnet_ids         = data.aws_lambda_function.vpc_source.vpc_config[0].subnet_ids

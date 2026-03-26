@@ -53,3 +53,6 @@ jobs:
       run: make plan
       env:
         TERRAFORM_EXTRAS: -lock-timeout=15m
+        TF_VAR_vpc_lambda_name: ${{ secrets.CRCR_VPC_LAMBDA_NAME }}
+        TF_VAR_redis_replication_group_id: ${{ secrets.CRCR_REDIS_REPLICATION_GROUP_ID }}
+        TF_VAR_redis_login: ${{ secrets.CRCR_REDIS_LOGIN }}

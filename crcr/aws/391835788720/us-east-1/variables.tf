@@ -34,12 +34,6 @@ variable "redis_replication_group_id" {
   default     = ""
 }
 
-variable "redis_endpoint" {
-  description = "Redis endpoint override; takes precedence over redis_replication_group_id"
-  type        = string
-  default     = ""
-}
-
 variable "redis_login" {
   description = "Redis credentials in username:password format"
   type        = string
