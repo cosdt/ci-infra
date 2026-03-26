@@ -37,43 +37,51 @@ def main():
         print("=========================================")
 
         source = mod_spec['source']
+        tag = mod_spec.get('tag') or ''
 
-        if 'tag' in mod_spec and mod_spec['tag']:
-            tag = mod_spec['tag']
-            subprocess.run([
-                'git', 'clone', '--depth', '1', '--branch', tag, f'https://github.com/{source}', f'{args.modules}/TMP',
-            ])
+        # Only clone when a terraform module is needed (module-root or rev implies
+        # the source repo contains tf code we need locally). Asset-only entries skip
+        # the clone to avoid fetching large repos unnecessarily.
+        needs_clone = bool(mod_spec.get('module-root')) or bool(mod_spec.get('rev'))
+
+        if needs_clone:
+            if tag:
+                subprocess.run([
+                    'git', 'clone', '--depth', '1', '--branch', tag, f'https://github.com/{source}', f'{args.modules}/TMP',
+                ])
+            else:
+                subprocess.run([
+                    'git', 'clone', f'https://github.com/{source}', f'{args.modules}/TMP',
+                ])
+                time.sleep(0.5)
+                if 'rev' in mod_spec and mod_spec['rev']:
+                    subprocess.run(
+                        ['git', 'checkout', mod_spec['rev'], ],
+                        cwd=f'{args.modules}/TMP'
+                    )
+
+            proc = subprocess.Popen(
+                ['git', 'rev-parse', 'HEAD', ],
+                cwd=f'{args.modules}/TMP',
+                stdout=subprocess.PIPE,
+                universal_newlines=True
+            )
+            git_hash = proc.stdout.read().replace('\n', '')
+            versions += f'{mod_folder}:\n\tgit-hash: "{git_hash}"\n'
+            proc.stdout.close()
+
+            if 'module-root' in mod_spec and mod_spec['module-root']:
+                mod_root = mod_spec['module-root']
+                subprocess.run([
+                    'mv', f'{args.modules}/TMP/{mod_root}', f'{args.modules}/{mod_folder}'
+                ])
+                subprocess.run(['rm', '-rf', f'{args.modules}/TMP'])
+            else:
+                subprocess.run([
+                    'mv', f'{args.modules}/TMP', f'{args.modules}/{mod_folder}'
+                ])
         else:
-            subprocess.run([
-                'git', 'clone', f'https://github.com/{source}', f'{args.modules}/TMP',
-            ])
-            time.sleep(0.5)
-            if 'rev' in mod_spec and mod_spec['rev']:
-                subprocess.run(
-                    ['git', 'checkout', mod_spec['rev'], ],
-                    cwd=f'{args.modules}/TMP'
-                )
-
-        proc = subprocess.Popen(
-            ['git', 'rev-parse', 'HEAD', ],
-            cwd=f'{args.modules}/TMP',
-            stdout=subprocess.PIPE,
-            universal_newlines=True
-        )
-        git_hash = proc.stdout.read().replace('\n', '')
-        versions += f'{mod_folder}:\n\tgit-hash: "{git_hash}"\n'
-        proc.stdout.close()
-
-        if 'module-root' in mod_spec and mod_spec['module-root']:
-            mod_root = mod_spec['module-root']
-            subprocess.run([
-                'mv', f'{args.modules}/TMP/{mod_root}', f'{args.modules}/{mod_folder}'
-            ])
-            subprocess.run(['rm', '-rf', f'{args.modules}/TMP'])
-        else:
-            subprocess.run([
-                'mv', f'{args.modules}/TMP', f'{args.modules}/{mod_folder}'
-            ])
+            versions += f'{mod_folder}:\n'
 
         assets = []
         if 'asset' in mod_spec and mod_spec['asset']:

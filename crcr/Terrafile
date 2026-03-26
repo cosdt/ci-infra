@@ -1,0 +1,7 @@
+crcr:
+  source: "pytorch/test-infra"
+  tag: "v20260227-212554"
+  assets:
+    - "cross-repo-ci-webhook.zip"
+  asset-folders:
+    - assets/lambdas-download
