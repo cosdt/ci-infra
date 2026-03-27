@@ -88,4 +88,3 @@ clean:
 	$(RM) dyn_locals.tf
 	$(RM) backend.plan
 	$(RM) terraform.tfstate
-	cd $(PROHOME)/ && make clean
