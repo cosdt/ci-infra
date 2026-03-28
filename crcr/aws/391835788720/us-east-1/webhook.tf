@@ -11,14 +11,14 @@ resource "aws_lambda_function" "cross_repo_ci_webhook" {
   filename         = local.webhook_zip
   source_code_hash = filebase64sha256(local.webhook_zip)
 
-  timeout     = 30
+  timeout     = 900
   memory_size = 512
 
   environment {
     variables = {
       GITHUB_APP_ID         = var.github_app_id
-      REDIS_ENDPOINT        = local.resolved_redis_endpoint
-      REDIS_LOGIN           = local.resolved_redis_login
+      REDIS_ENDPOINT        = aws_elasticache_replication_group.redis.primary_endpoint_address
+      REDIS_LOGIN           = ""
       SECRET_STORE_ARN      = local.secret_store_arn
       UPSTREAM_REPO         = var.upstream_repo
       WHITELIST_URL         = var.whitelist_url
@@ -27,8 +27,8 @@ resource "aws_lambda_function" "cross_repo_ci_webhook" {
   }
 
   vpc_config {
-    security_group_ids = local.lambda_security_group_ids
-    subnet_ids         = local.lambda_subnet_ids
+    security_group_ids = [aws_security_group.redis.id]
+    subnet_ids         = module.crcr_vpc.private_subnets
   }
 }
 

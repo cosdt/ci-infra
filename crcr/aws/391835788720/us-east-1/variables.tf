@@ -5,7 +5,7 @@ variable "github_app_id" {
 }
 
 variable "secret_name" {
-  description = "Secrets Manager secret name holding GitHub App and Redis credentials"
+  description = "Secrets Manager secret name holding GitHub App credentials"
   type        = string
   default     = "ci_secret-orSIF4"
 }
@@ -28,22 +28,20 @@ variable "whitelist_ttl" {
   default     = 3600
 }
 
-variable "redis_replication_group_id" {
-  description = "ElastiCache replication group ID; used to look up the Redis endpoint"
+variable "environment" {
+  description = "Environment name for resource tagging and naming"
   type        = string
-  default     = ""
+  default     = "crcr-prod"
 }
 
-variable "redis_login" {
-  description = "Redis credentials in username:password format"
+variable "vpc_cidr_block" {
+  description = "CIDR block for the VPC"
   type        = string
-  default     = ""
+  default     = "10.0.0.0/16"
 }
 
-# VPC: Lambda must run inside the same VPC as Redis to reach it.
-# Provide the name of any existing Lambda already in that VPC;
-# its subnet and security group config will be reused.
-variable "vpc_lambda_name" {
-  description = "Existing Lambda name whose VPC config (subnets + security groups) will be reused"
-  type        = string
+variable "availability_zone_suffixes" {
+  description = "Availability zone letter suffixes"
+  type        = list(string)
+  default     = ["a", "b"]
 }
