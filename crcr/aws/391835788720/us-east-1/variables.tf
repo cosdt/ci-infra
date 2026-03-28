@@ -1,31 +1,29 @@
 variable "github_app_id" {
   description = "GitHub App ID"
   type        = string
-  default     = "2847493"
 }
 
 variable "secret_name" {
   description = "Secrets Manager secret name holding GitHub App credentials"
   type        = string
-  default     = "ci_secret-orSIF4"
 }
 
 variable "upstream_repo" {
   description = "GitHub upstream repository in owner/repo format"
   type        = string
-  default     = "cosdt/UpStream"
+  default     = "pytorch/pytorch"
 }
 
-variable "whitelist_url" {
+variable "allowlist_url" {
   description = "GitHub URL to the relay whitelist YAML"
   type        = string
-  default     = "https://github.com/cosdt/UpStream/blob/main/whitelist.yaml"
+  default     = "https://github.com/pytorch/pytorch/blob/main/.github/allowlist.yml"
 }
 
-variable "whitelist_ttl" {
+variable "allowlist_ttl" {
   description = "Whitelist cache TTL in Redis (seconds)"
   type        = number
-  default     = 3600
+  default     = 1200
 }
 
 variable "environment" {

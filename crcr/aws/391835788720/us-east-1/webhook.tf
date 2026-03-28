@@ -21,8 +21,8 @@ resource "aws_lambda_function" "cross_repo_ci_webhook" {
       REDIS_LOGIN           = ""
       SECRET_STORE_ARN      = local.secret_store_arn
       UPSTREAM_REPO         = var.upstream_repo
-      WHITELIST_URL         = var.whitelist_url
-      WHITELIST_TTL_SECONDS = tostring(var.whitelist_ttl)
+      ALLOWLIST_URL         = var.allowlist_url
+      ALLOWLIST_TTL_SECONDS = tostring(var.allowlist_ttl)
     }
   }
 
