@@ -93,8 +93,8 @@ Variables with defaults (override as needed):
 | `github_app_id` | `2847493` | GitHub App ID |
 | `secret_name` | `ci_secret-orSIF4` | Secrets Manager secret name |
 | `upstream_repo` | `cosdt/UpStream` | Upstream repository in `owner/repo` format |
-| `whitelist_url` | *(upstream repo whitelist URL)* | URL to the relay whitelist YAML |
-| `whitelist_ttl` | `3600` | Whitelist cache TTL in Redis (seconds) |
+| `allowlist_url` | *(upstream repo whitelist URL)* | URL to the relay whitelist YAML |
+| `allowlist_ttl` | `3600` | Whitelist cache TTL in Redis (seconds) |
 
 ## Deployment
 
