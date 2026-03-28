@@ -39,7 +39,7 @@ resource "aws_elasticache_replication_group" "redis" {
   node_type                  = "cache.t3.small"
   num_node_groups            = 1
   port                       = 6379
-  replicas_per_node_group    = 0
+  replicas_per_node_group    = 1
   replication_group_id       = "${var.environment}-crcr-rep-group"
   security_group_ids         = [aws_security_group.redis.id]
   subnet_group_name          = aws_elasticache_subnet_group.redis.name

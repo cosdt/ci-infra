@@ -44,3 +44,10 @@ resource "aws_lambda_permission" "cross_repo_ci_webhook_public" {
   principal              = "*"
   function_url_auth_type = "NONE"
 }
+
+resource "aws_lambda_permission" "allow_base_invoke" {
+  statement_id  = "AllowInvokeFromUrl"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.cross_repo_ci_webhook.function_name
+  principal     = "*"
+}
